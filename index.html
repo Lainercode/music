@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Shoutcast OBS Controller</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #111;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Панель управления сверху */
+    .toolbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 52px;
+      background: #1b1b1e;
+      border-bottom: 1px solid #333;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px;
+      z-index: 9999;
+      user-select: none;
+    }
+
+    .toolbar button {
+      background: #2c2c34;
+      color: #fff;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .toolbar button:hover {
+      background: #3d3d4a;
+    }
+
+    .toolbar button:active {
+      background: #525263;
+    }
+
+    .toolbar .info {
+      margin-left: auto;
+      font-size: 13px;
+      color: #bbb;
+      white-space: nowrap;
+    }
+
+    /* Область прокрутки с сайтом */
+    .viewport {
+      position: absolute;
+      top: 52px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow-y: auto;
+      overflow-x: auto;
+      background: #000;
+    }
+
+    /* Обёртка для масштабирования */
+    .scale-box {
+      transform-origin: 0 0;
+      width: 100%;
+    }
+
+    /* Большая высота фрейма позволяет крутить внешний контейнер кнопками/мышкой */
+    iframe {
+      width: 100%;
+      height: 3000px;
+      border: none;
+      display: block;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <button id="btnUp">▲ Вверх</button>
+    <button id="btnDown">▼ Вниз</button>
+    <button id="btnTop">⤒ В начало</button>
+    <button id="btnZoomOut">− Масштаб</button>
+    <button id="btnZoomIn">+ Масштаб</button>
+    <button id="btnReset">Сброс</button>
+    <button id="btnReload">↻ Обновить</button>
+    <span class="info" id="zoomLabel">100%</span>
+  </div>
+
+  <div class="viewport" id="viewport">
+    <div class="scale-box" id="scaleBox">
+      <iframe
+        id="siteFrame"
+        src="https://directory.shoutcast.com/"
+        allow="autoplay; encrypted-media"
+        referrerpolicy="no-referrer-when-downgrade"
+      ></iframe>
+    </div>
+  </div>
+
+  <script>
+    const viewport = document.getElementById('viewport');
+    const scaleBox = document.getElementById('scaleBox');
+    const frame = document.getElementById('siteFrame');
+    const zoomLabel = document.getElementById('zoomLabel');
+
+    let zoom = 1;
+    const STEP_SCROLL = 350;
+
+    function applyZoom() {
+      scaleBox.style.transform = `scale(${zoom})`;
+      scaleBox.style.width = `${100 / zoom}%`;
+      zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+    }
+
+    document.getElementById('btnUp').addEventListener('click', () => {
+      viewport.scrollBy({ top: -STEP_SCROLL, behavior: 'smooth' });
+    });
+
+    document.getElementById('btnDown').addEventListener('click', () => {
+      viewport.scrollBy({ top: STEP_SCROLL, behavior: 'smooth' });
+    });
+
+    document.getElementById('btnTop').addEventListener('click', () => {
+      viewport.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('btnZoomIn').addEventListener('click', () => {
+      zoom = Math.min(2.5, +(zoom + 0.1).toFixed(2));
+      applyZoom();
+    });
+
+    document.getElementById('btnZoomOut').addEventListener('click', () => {
+      zoom = Math.max(0.5, +(zoom - 0.1).toFixed(2));
+      applyZoom();
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      zoom = 1;
+      applyZoom();
+      viewport.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('btnReload').addEventListener('click', () => {
+      frame.src = frame.src;
+    });
+
+    // Управление с клавиатуры (стрелки / PageUp / PageDown) в окне «Взаимодействовать»
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') viewport.scrollBy({ top: 150, behavior: 'auto' });
+      if (e.key === 'ArrowUp') viewport.scrollBy({ top: -150, behavior: 'auto' });
+      if (e.key === 'PageDown') viewport.scrollBy({ top: 500, behavior: 'smooth' });
+      if (e.key === 'PageUp') viewport.scrollBy({ top: -500, behavior: 'smooth' });
+    });
+
+    applyZoom();
+  </script>
+
+</body>
+</html>
